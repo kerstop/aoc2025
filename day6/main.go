@@ -7,80 +7,71 @@ import (
 	"strings"
 )
 
+type columnStart struct {
+	position int
+	op       rune
+}
+
 func main() {
 	file, err := os.ReadFile("input.txt")
 	if err != nil {
 		panic(err)
 	}
 
-	lines := strings.Split(strings.Trim(string(file), "\r\n "), "\r\n")
+	lines := strings.Split(strings.Trim(string(file), "\r\n"), "\r\n")
 
-	var nums [][]int64
-	var ops []rune
+	var columns []columnStart
 
-	for linesI := range lines {
-		line := lines[linesI]
-
-		if linesI < len(lines)-1 {
-			nums = append(nums, []int64{})
-			var s string = ""
-
-			for i := 0; i < len(line); i++ {
-
-				for i < len(line) && line[i] == ' ' {
-					i++
-				}
-
-				for i < len(line) && line[i] != ' ' {
-					s = s + string(line[i])
-					i++
-				}
-
-				n, err := strconv.ParseInt(s, 10, 0)
-				if err != nil {
-					panic(err)
-				}
-				s = ""
-
-				nums[linesI] = append(nums[linesI], n)
-
-			}
-
-		} else {
-
-			for i := 0; i < len(line); i++ {
-				for line[i] == ' ' {
-					i++
-				}
-
-				ops = append(ops, rune(line[i]))
-
-			}
+	for i, c := range lines[len(lines)-1] {
+		if c != ' ' {
+			columns = append(columns, columnStart{i, c})
 		}
-
 	}
 
 	var runningTotal int64
 
-	for i := range ops {
-		n := nums[0][i]
-		for j := 1; j < len(nums); j++ {
-			if ops[i] == '*' {
-				n *= nums[j][i]
-			}
-			if ops[i] == '+' {
-				n += nums[j][i]
-			}
-			if ops[i] == '-' {
-				n -= nums[j][i]
-			}
-			if ops[i] == '/' {
-				n /= nums[j][i]
-			}
+	for columnIndex, column := range columns {
+		startOfColumn := column.position
+
+		var endOfColumn int
+		if columnIndex == len(columns)-1 {
+			endOfColumn = len(lines[len(lines)-1])
+		} else {
+			endOfColumn = columns[columnIndex+1].position - 1
 		}
-		runningTotal += n
+
+		var columnTotal int64
+		if column.op == '*' {
+			columnTotal = 1
+		}
+
+		for numToParse := endOfColumn - 1; numToParse >= startOfColumn; numToParse-- {
+			var s string
+			for i := 0; i < len(lines)-1; i++ {
+				if c := lines[i][numToParse]; c != ' ' {
+					s += string(c)
+				}
+			}
+
+			n, err := strconv.ParseInt(s, 10, 0)
+			if err != nil {
+				panic(err)
+			}
+
+			if column.op == '+' {
+				columnTotal += n
+			}
+			if column.op == '*' {
+				columnTotal *= n
+			}
+
+		}
+
+		runningTotal += columnTotal
+
+		fmt.Printf("Column %d value %d\r\n", columnIndex, columnTotal)
+
 	}
 
 	fmt.Println(runningTotal)
-
 }
